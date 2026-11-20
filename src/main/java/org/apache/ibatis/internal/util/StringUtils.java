@@ -237,7 +237,7 @@ public final class StringUtils {
 
   public static String removeExtraWhitespaces(String original) {
     if (isEmpty(original)) {
-      return "";
+      return EMPTY_STRING;
     }
     StringTokenizer tokenizer = new StringTokenizer(original);
     StringBuilder builder = new StringBuilder();
@@ -360,7 +360,7 @@ public final class StringUtils {
    */
   public static String camelToUnderscore(@Nullable String name) {
     if (!StringUtils.hasLength(name)) {
-      return "";
+      return EMPTY_STRING;
     }
     StringBuilder result = new StringBuilder();
     result.append(Character.toLowerCase(name.charAt(0)));
@@ -388,7 +388,7 @@ public final class StringUtils {
    */
   public static String underscoreToCamel(@Nullable String name) {
     if (!StringUtils.hasLength(name)) {
-      return "";
+      return EMPTY_STRING;
     }
 
     StringBuilder result = new StringBuilder();
@@ -558,7 +558,7 @@ public final class StringUtils {
   }
 
   public static Set<String> prependPrefixes(Set<String> strings, String prefix) {
-    if (strings == null || strings.isEmpty() || prefix == null || prefix.length() == 0) {
+    if (strings == null || strings.isEmpty() || prefix == null || prefix.isEmpty()) {
       return strings;
     }
     final Set<String> prefixed = new HashSet<>();
