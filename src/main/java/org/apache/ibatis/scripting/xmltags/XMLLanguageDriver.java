@@ -15,7 +15,7 @@
  */
 package org.apache.ibatis.scripting.xmltags;
 
-import org.apache.ibatis.builder.SqlSourceBuilder;
+import org.apache.ibatis.builder.SqlSourceUtils;
 import org.apache.ibatis.builder.xml.XMLMapperEntityResolver;
 import org.apache.ibatis.executor.parameter.ParameterHandler;
 import org.apache.ibatis.mapping.BoundSql;
@@ -55,7 +55,7 @@ public class XMLLanguageDriver implements LanguageDriver {
   public SqlSource createSqlSource(Configuration configuration, XNode script, Class<?> parameterType,
       ParamNameResolver paramNameResolver) {
     SqlNode root = builder.parseSqlNode(configuration, script);
-    return SqlSourceBuilder.buildSqlSource(configuration, root, parameterType, paramNameResolver);
+    return SqlSourceUtils.buildSqlSource(configuration, root, parameterType, paramNameResolver);
   }
 
   @Override

@@ -15,7 +15,7 @@
  */
 package org.apache.ibatis.scripting;
 
-import org.apache.ibatis.builder.SqlSourceBuilder;
+import org.apache.ibatis.builder.SqlSourceUtils;
 import org.apache.ibatis.extension.ParamType;
 import org.apache.ibatis.mapping.BoundSql;
 import org.apache.ibatis.mapping.SqlSource;
@@ -45,7 +45,7 @@ public class DynamicSqlSource implements SqlSource {
         paramType);
     rootSqlNode.apply(context);
     String sql = context.getSql();
-    SqlSource sqlSource = SqlSourceBuilder.buildSqlSource(configuration, sql, context.getParameterMappings());
+    SqlSource sqlSource = SqlSourceUtils.buildStaticSqlSource(configuration, sql, context.getParameterMappings());
     BoundSql boundSql = sqlSource.getBoundSql(configuration, parameterObject, paramType);
     context.getBindings().forEach(boundSql::setAdditionalParameter);
     return boundSql;

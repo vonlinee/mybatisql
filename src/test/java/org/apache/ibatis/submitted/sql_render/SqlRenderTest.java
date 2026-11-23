@@ -25,7 +25,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import org.apache.ibatis.BaseDataTest;
-import org.apache.ibatis.builder.SqlSourceBuilder;
+import org.apache.ibatis.builder.SqlSourceUtils;
 import org.apache.ibatis.extension.ParamType;
 import org.apache.ibatis.internal.util.LinkedMultiValueMap;
 import org.apache.ibatis.internal.util.MultiValueMap;
@@ -72,7 +72,7 @@ public class SqlRenderTest {
 
     // ParamType.INLINED
     {
-      String expected = SqlSourceBuilder.removeExtraWhitespaces("""
+      String expected = SqlSourceUtils.removeExtraWhitespaces("""
            SELECT
               id, name, email, status, age, created_at
            FROM users
@@ -81,12 +81,12 @@ public class SqlRenderTest {
                ORDER BY id ASC
           """);
       BoundSql boundSql = sqlSource.getBoundSql(configuration, request, ParamType.INLINED);
-      Assertions.assertEquals(expected, SqlSourceBuilder.removeExtraWhitespaces(boundSql.getSql()));
+      Assertions.assertEquals(expected, SqlSourceUtils.removeExtraWhitespaces(boundSql.getSql()));
     }
 
     // ParamType.NAMED
     {
-      String expected = SqlSourceBuilder.removeExtraWhitespaces("""
+      String expected = SqlSourceUtils.removeExtraWhitespaces("""
           SELECT
                   id, name, email, status, age, created_at
                   FROM users
@@ -100,13 +100,13 @@ public class SqlRenderTest {
                           ORDER BY id ASC
           """);
       BoundSql boundSql = sqlSource.getBoundSql(configuration, request, ParamType.NAMED);
-      Assertions.assertEquals(expected, SqlSourceBuilder.removeExtraWhitespaces(boundSql.getSql()));
+      Assertions.assertEquals(expected, SqlSourceUtils.removeExtraWhitespaces(boundSql.getSql()));
       assertParameterMappings(boundSql);
     }
 
     // ParamType.INDEXED
     {
-      String expected = SqlSourceBuilder.removeExtraWhitespaces("""
+      String expected = SqlSourceUtils.removeExtraWhitespaces("""
           SELECT
                   id, name, email, status, age, created_at
                   FROM users
@@ -116,7 +116,7 @@ public class SqlRenderTest {
           """);
 
       BoundSql boundSql = sqlSource.getBoundSql(configuration, request, ParamType.INDEXED);
-      Assertions.assertEquals(expected, SqlSourceBuilder.removeExtraWhitespaces(boundSql.getSql()));
+      Assertions.assertEquals(expected, SqlSourceUtils.removeExtraWhitespaces(boundSql.getSql()));
       assertParameterMappings(boundSql);
     }
 
@@ -207,12 +207,12 @@ public class SqlRenderTest {
 
     // ParamType.INLINED
     {
-      String expected = SqlSourceBuilder.removeExtraWhitespaces("""
+      String expected = SqlSourceUtils.removeExtraWhitespaces("""
            SELECT * FROM users
            WHERE status = 'INACTIVE'
           """);
       BoundSql boundSql = sqlSource.getBoundSql(configuration, request, ParamType.INLINED);
-      Assertions.assertEquals(expected, SqlSourceBuilder.removeExtraWhitespaces(boundSql.getSql()));
+      Assertions.assertEquals(expected, SqlSourceUtils.removeExtraWhitespaces(boundSql.getSql()));
     }
 
     // ParamType.NAMED
@@ -224,13 +224,13 @@ public class SqlRenderTest {
 
     // ParamType.INDEXED
     {
-      String expected = SqlSourceBuilder.removeExtraWhitespaces("""
+      String expected = SqlSourceUtils.removeExtraWhitespaces("""
            SELECT * FROM users
            WHERE status = ?
           """);
 
       BoundSql boundSql = sqlSource.getBoundSql(configuration, request, ParamType.INDEXED);
-      Assertions.assertEquals(expected, SqlSourceBuilder.removeExtraWhitespaces(boundSql.getSql()));
+      Assertions.assertEquals(expected, SqlSourceUtils.removeExtraWhitespaces(boundSql.getSql()));
     }
   }
 

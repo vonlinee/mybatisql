@@ -473,8 +473,8 @@ public final class SqlUtils {
   }
 
   /**
-   * Replaces indexed placeholders (?) in a SQL string with formatted values. It intelligently ignores '?' characters
-   * that are inside SQL string literals or quoted identifiers.
+   * Replaces indexed placeholders (?) in a SQL string with formatted values. It ignores '?' characters that are inside
+   * SQL string literals, quoted identifiers, or comments.
    *
    * @param sql
    *          The raw SQL string with ? placeholders.
@@ -492,27 +492,44 @@ public final class SqlUtils {
     Object[] safeArgs = args == null ? new Object[0] : args;
     StringBuilder result = new StringBuilder(sql.length() + 50);
 
-    boolean inSingleQuote = false;
-    boolean inDoubleQuote = false;
-    boolean inBacktick = false;
-
+    char quote = 0;
+    boolean inLineComment = false;
+    boolean inBlockComment = false;
     int paramIndex = 0;
     char[] chars = sql.toCharArray();
 
-    for (char c : chars) {
-      // Toggle state for single quotes (string literals)
-      if (c == '\'' && !inDoubleQuote && !inBacktick) {
-        inSingleQuote = !inSingleQuote;
+    for (int i = 0; i < chars.length; i++) {
+      char c = chars[i];
+      if (inLineComment) {
         result.append(c);
-      } else if (c == '"' && !inSingleQuote && !inBacktick) { // Toggle state for double quotes (identifiers in
-        // Postgres/Oracle)
-        inDoubleQuote = !inDoubleQuote;
+        if (c == '\n' || c == '\r') {
+          inLineComment = false;
+        }
+      } else if (inBlockComment) {
         result.append(c);
-      } // Toggle state for backticks (identifiers in MySQL)
-      else if (c == '`' && !inSingleQuote && !inDoubleQuote) {
-        inBacktick = !inBacktick;
+        if (c == '*' && i + 1 < chars.length && chars[i + 1] == '/') {
+          result.append(chars[++i]);
+          inBlockComment = false;
+        }
+      } else if (quote != 0) {
         result.append(c);
-      } else if (c == '?' && !inSingleQuote && !inDoubleQuote && !inBacktick) { // Handle placeholder
+        if (c == quote) {
+          if (i + 1 < chars.length && chars[i + 1] == quote) {
+            result.append(chars[++i]);
+          } else {
+            quote = 0;
+          }
+        }
+      } else if (c == '-' && i + 1 < chars.length && chars[i + 1] == '-') {
+        result.append(c).append(chars[++i]);
+        inLineComment = true;
+      } else if (c == '/' && i + 1 < chars.length && chars[i + 1] == '*') {
+        result.append(c).append(chars[++i]);
+        inBlockComment = true;
+      } else if (c == '\'' || c == '"' || c == '`') {
+        quote = c;
+        result.append(c);
+      } else if (c == '?') {
         if (paramIndex >= safeArgs.length) {
           throw new IllegalArgumentException(
               "Not enough parameters provided. Expected more than " + paramIndex + " for the given SQL.");

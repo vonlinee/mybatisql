@@ -125,4 +125,44 @@ class SqlUtilsTest {
 
     assertEquals("SELECT * FROM post WHERE content = 'It''s a sunny day?' AND id = 100", result);
   }
+
+  @Test
+  void testQuestionMarksInsideSqlCommentsAreIgnored() {
+    String sql = "SELECT ? -- ignored ?\nFROM user /* ignored ? */ WHERE id = ?";
+    Object[] args = { 7, 9 };
+
+    String result = SqlUtils.inlineParams(sql, args, mockFormatter);
+
+    assertEquals("SELECT 7 -- ignored ?\nFROM user /* ignored ? */ WHERE id = 9", result);
+  }
+
+  @Test
+  void testQuestionMarkInsideEscapedQuoteIdentifierIsIgnored() {
+    String sql = "SELECT \"column\"\"?name\" FROM user WHERE id = ?";
+    Object[] args = { 5 };
+
+    String result = SqlUtils.inlineParams(sql, args, mockFormatter);
+
+    assertEquals("SELECT \"column\"\"?name\" FROM user WHERE id = 5", result);
+  }
+
+  @Test
+  void testDefaultFormatterEscapesQuotesInStringValues() {
+    SqlValueFormatter formatter = new SqlValueFormatterRegistry();
+    String sql = "SELECT * FROM user WHERE name = ?";
+    Object[] args = { "x' OR '1'='1" };
+
+    String result = SqlUtils.inlineParams(sql, args, formatter);
+
+    assertEquals("SELECT * FROM user WHERE name = 'x'' OR ''1''=''1'", result);
+  }
+
+  @Test
+  void testCommonSqlInjectionPayloadsAreEscaped() {
+    SqlValueFormatter formatter = new SqlValueFormatterRegistry();
+
+    assertEquals("''' OR 1=1 --'", formatter.format("' OR 1=1 --"));
+    assertEquals("''' UNION SELECT NULL --'", formatter.format("' UNION SELECT NULL --"));
+    assertEquals("'admin''--'", formatter.format("admin'--"));
+  }
 }

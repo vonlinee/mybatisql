@@ -28,7 +28,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import org.apache.ibatis.builder.SqlSourceBuilder;
+import org.apache.ibatis.builder.SqlSourceUtils;
 import org.apache.ibatis.internal.util.ObjectUtils;
 import org.apache.ibatis.logging.Log;
 
@@ -119,7 +119,7 @@ public abstract class BaseJdbcLogger {
   }
 
   protected String removeExtraWhitespace(String original) {
-    return SqlSourceBuilder.removeExtraWhitespaces(original);
+    return SqlSourceUtils.removeExtraWhitespaces(original);
   }
 
   protected boolean isDebugEnabled() {

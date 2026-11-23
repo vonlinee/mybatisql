@@ -31,7 +31,9 @@ public class SqlValueFormatterRegistry implements SqlValueFormatter {
       return "NULL";
     }
     if (value instanceof CharSequence) {
-      return "'" + value + "'";
+      // SQL string literals escape a single quote by doubling it
+      // preventing the value from ending the literal.
+      return "'" + value.toString().replace("'", "''") + "'";
     }
     if (value instanceof Number || value instanceof Boolean) {
       return value.toString();

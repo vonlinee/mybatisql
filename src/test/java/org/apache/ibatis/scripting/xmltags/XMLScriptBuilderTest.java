@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.apache.ibatis.builder.BuilderException;
-import org.apache.ibatis.builder.SqlSourceBuilder;
+import org.apache.ibatis.builder.SqlSourceUtils;
 import org.apache.ibatis.mapping.SqlSource;
 import org.apache.ibatis.parsing.XNode;
 import org.apache.ibatis.parsing.XPathParser;
@@ -49,7 +49,7 @@ class XMLScriptBuilderTest {
     XNode root = new XPathParser(xml).evalNode("/script");
     XMLScriptBuilder builder = new XMLScriptBuilder();
     SqlNode sqlNode = builder.parseSqlNode(configuration, root);
-    return SqlSourceBuilder.buildSqlSource(configuration, sqlNode);
+    return SqlSourceUtils.buildSqlSource(configuration, sqlNode);
   }
 
   @Test
@@ -164,6 +164,6 @@ class XMLScriptBuilderTest {
     XNode root = new XPathParser(xml).evalNode("/*");
     XMLScriptBuilder builder = new XMLScriptBuilder();
     SqlNode sqlNode = builder.parseSqlNode(configuration, root);
-    return SqlSourceBuilder.buildSqlSource(configuration, sqlNode);
+    return SqlSourceUtils.buildSqlSource(configuration, sqlNode);
   }
 }

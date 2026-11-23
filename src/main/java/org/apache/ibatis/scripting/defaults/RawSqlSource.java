@@ -15,7 +15,7 @@
  */
 package org.apache.ibatis.scripting.defaults;
 
-import org.apache.ibatis.builder.SqlSourceBuilder;
+import org.apache.ibatis.builder.SqlSourceUtils;
 import org.apache.ibatis.extension.ParamType;
 import org.apache.ibatis.mapping.BoundSql;
 import org.apache.ibatis.mapping.SqlSource;
@@ -41,7 +41,7 @@ public class RawSqlSource implements SqlSource {
 
   public RawSqlSource(Configuration configuration, SqlNode rootSqlNode, Class<?> parameterType,
       ParamNameResolver paramNameResolver) {
-    sqlSource = SqlSourceBuilder.buildStaticSqlSource(configuration, rootSqlNode, parameterType, paramNameResolver);
+    sqlSource = SqlSourceUtils.buildStaticSqlSource(configuration, rootSqlNode, parameterType, paramNameResolver);
   }
 
   public RawSqlSource(Configuration configuration, String sql, Class<?> parameterType) {
@@ -51,7 +51,7 @@ public class RawSqlSource implements SqlSource {
   public RawSqlSource(Configuration configuration, String sql, Class<?> parameterType,
       ParamNameResolver paramNameResolver) {
 
-    sqlSource = SqlSourceBuilder.buildStaticSqlSource(configuration, sql, parameterType, paramNameResolver);
+    sqlSource = SqlSourceUtils.buildStaticSqlSource(configuration, sql, parameterType, paramNameResolver);
   }
 
   @Override

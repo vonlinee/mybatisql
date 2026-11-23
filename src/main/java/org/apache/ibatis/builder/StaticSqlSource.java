@@ -15,17 +15,13 @@
  */
 package org.apache.ibatis.builder;
 
-import java.util.Collections;
 import java.util.List;
 
 import org.apache.ibatis.extension.ParamType;
-import org.apache.ibatis.extension.SqlUtils;
 import org.apache.ibatis.mapping.BoundSql;
 import org.apache.ibatis.mapping.ParameterMapping;
 import org.apache.ibatis.mapping.SqlSource;
-import org.apache.ibatis.reflection.MetaObject;
 import org.apache.ibatis.session.Configuration;
-import org.apache.ibatis.type.SimpleTypeRegistry;
 
 /**
  * @author Clinton Begin
@@ -47,24 +43,7 @@ public class StaticSqlSource implements SqlSource {
   @Override
   public BoundSql getBoundSql(Configuration configuration, Object parameterObject, ParamType paramType) {
     if (paramType == ParamType.INLINED) {
-      if (!parameterMappings.isEmpty()) {
-        MetaObject metaObject = configuration.newMetaObject(parameterObject);
-        Object[] argValues = new Object[parameterMappings.size()];
-        for (int i = 0; i < parameterMappings.size(); i++) {
-          ParameterMapping pm = parameterMappings.get(i);
-          Object argValue = null;
-          if (pm.hasValue()) {
-            argValue = pm.getValue();
-          } else if (metaObject.hasProperty(pm.getProperty())) {
-            argValue = metaObject.getValue(pm.getProperty());
-          } else if (parameterObject != null && SimpleTypeRegistry.isSimpleType(parameterObject.getClass())) {
-            argValue = parameterObject;
-          }
-          argValues[i] = argValue;
-        }
-        String inlinedSql = SqlUtils.inlineParams(this.sql, argValues, configuration.getSqlValueFormatter());
-        return new BoundSql(configuration, inlinedSql, Collections.emptyList(), parameterObject);
-      }
+      return SqlSourceUtils.getInlinedBoundSql(configuration, this.sql, this.parameterMappings, parameterObject);
     }
     return new BoundSql(configuration, sql, parameterMappings, parameterObject);
   }

@@ -16,18 +16,25 @@
 package org.apache.ibatis.builder;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 
+import org.apache.ibatis.extension.SqlUtils;
+import org.apache.ibatis.internal.util.CollectionUtils;
 import org.apache.ibatis.internal.util.StringUtils;
+import org.apache.ibatis.mapping.BoundSql;
 import org.apache.ibatis.mapping.ParameterMapping;
 import org.apache.ibatis.mapping.SqlSource;
+import org.apache.ibatis.reflection.MetaObject;
 import org.apache.ibatis.reflection.ParamNameResolver;
 import org.apache.ibatis.scripting.DynamicContext;
 import org.apache.ibatis.scripting.DynamicSqlSource;
 import org.apache.ibatis.scripting.SqlNode;
 import org.apache.ibatis.scripting.defaults.RawSqlSource;
 import org.apache.ibatis.session.Configuration;
+import org.apache.ibatis.type.SimpleTypeRegistry;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * A utility class that provides static factory methods for building {@link SqlSource} instances.
@@ -56,9 +63,9 @@ import org.apache.ibatis.session.Configuration;
  * @see DynamicSqlSource
  * @see RawSqlSource
  */
-public final class SqlSourceBuilder {
+public final class SqlSourceUtils {
 
-  private SqlSourceBuilder() {
+  private SqlSourceUtils() {
     throw new UnsupportedOperationException("This class should not be instantiated.");
   }
 
@@ -78,11 +85,10 @@ public final class SqlSourceBuilder {
    *
    * @return a new {@link StaticSqlSource} wrapping the SQL and parameter mappings
    */
-  public static SqlSource buildSqlSource(Configuration configuration, String sql,
+  public static StaticSqlSource buildStaticSqlSource(Configuration configuration, String sql,
       List<ParameterMapping> parameterMappings) {
     return new StaticSqlSource(
-        configuration.isShrinkWhitespacesInSql() ? SqlSourceBuilder.removeExtraWhitespaces(sql) : sql,
-        parameterMappings);
+        configuration.isShrinkWhitespacesInSql() ? SqlSourceUtils.removeExtraWhitespaces(sql) : sql, parameterMappings);
   }
 
   /**
@@ -152,13 +158,13 @@ public final class SqlSourceBuilder {
    *
    * @return a new {@link StaticSqlSource} containing the fully evaluated SQL and parameter mappings
    */
-  public static SqlSource buildStaticSqlSource(Configuration configuration, SqlNode rootSqlNode, Class<?> parameterType,
-      ParamNameResolver paramNameResolver) {
+  public static StaticSqlSource buildStaticSqlSource(Configuration configuration, SqlNode rootSqlNode,
+      Class<?> parameterType, ParamNameResolver paramNameResolver) {
     DynamicContext context = new DynamicContext(configuration, parameterType, paramNameResolver,
         configuration.getDefaultParamType());
     rootSqlNode.apply(context);
     String sql = context.getSql();
-    return SqlSourceBuilder.buildSqlSource(configuration, sql, context.getParameterMappings());
+    return buildStaticSqlSource(configuration, sql, context.getParameterMappings());
   }
 
   /**
@@ -179,12 +185,12 @@ public final class SqlSourceBuilder {
    *
    * @return a new {@link StaticSqlSource} with {@code ?} placeholders and collected parameter mappings
    */
-  public static SqlSource buildStaticSqlSource(Configuration configuration, String sql, Class<?> parameterType,
+  public static StaticSqlSource buildStaticSqlSource(Configuration configuration, String sql, Class<?> parameterType,
       ParamNameResolver paramNameResolver) {
     List<ParameterMapping> parameterMappings = new ArrayList<>();
     ParameterMappingTokenHandler tokenHandler = new ParameterMappingTokenHandler(parameterMappings, configuration, null,
         parameterType, new HashMap<>(), paramNameResolver, false, configuration.getDefaultParamType());
-    return SqlSourceBuilder.buildSqlSource(configuration, tokenHandler.parse(sql), parameterMappings);
+    return buildStaticSqlSource(configuration, tokenHandler.parse(sql), parameterMappings);
   }
 
   /**
@@ -202,4 +208,51 @@ public final class SqlSourceBuilder {
     return StringUtils.removeExtraWhitespaces(original);
   }
 
+  /**
+   * Creates a {@link BoundSql} with parameter values rendered directly into the SQL string.
+   * <p>
+   * Values are resolved from each {@link ParameterMapping}: an explicitly assigned value takes precedence, otherwise
+   * the mapped property is read from the parameter object. If the parameter object is a simple type and the property is
+   * not found, the object itself is used. Values are rendered by the {@link Configuration}'s SQL value formatter.
+   * <p>
+   * When the parameter mappings are {@code null} or empty, the SQL is returned unchanged. Otherwise, the returned
+   * {@link BoundSql} has no parameter mappings because their values have already been inlined.
+   *
+   * @param configuration
+   *          the MyBatis configuration used to create the result and format parameter values
+   * @param sql
+   *          the SQL string containing {@code ?} placeholders
+   * @param parameterMappings
+   *          the ordered mappings used to resolve values for the placeholders; may be {@code null} or empty
+   * @param parameterObject
+   *          the object from which mapped property values are read; may be {@code null}
+   *
+   * @return a {@link BoundSql} containing the SQL with parameter values inlined
+   *
+   * @throws IllegalArgumentException
+   *           if the number of recognized placeholders does not match the parameter mappings, or a value cannot be
+   *           formatted by the configured SQL value formatter
+   */
+  public static BoundSql getInlinedBoundSql(@NotNull Configuration configuration, @NotNull String sql,
+      List<ParameterMapping> parameterMappings, Object parameterObject) {
+    if (CollectionUtils.isEmpty(parameterMappings)) {
+      return new BoundSql(configuration, sql, parameterMappings, parameterObject);
+    }
+    MetaObject metaObject = configuration.newMetaObject(parameterObject);
+    Object[] argValues = new Object[parameterMappings.size()];
+    for (int i = 0; i < parameterMappings.size(); i++) {
+      ParameterMapping pm = parameterMappings.get(i);
+      Object argValue = null;
+      if (pm.hasValue()) {
+        argValue = pm.getValue();
+      } else if (metaObject.hasProperty(pm.getProperty())) {
+        argValue = metaObject.getValue(pm.getProperty());
+      } else if (parameterObject != null && SimpleTypeRegistry.isSimpleType(parameterObject.getClass())) {
+        argValue = parameterObject;
+      }
+      argValues[i] = argValue;
+    }
+    String inlinedSql = SqlUtils.inlineParams(sql, argValues, configuration.getSqlValueFormatter());
+    return new BoundSql(configuration, inlinedSql, Collections.emptyList(), parameterObject);
+  }
 }

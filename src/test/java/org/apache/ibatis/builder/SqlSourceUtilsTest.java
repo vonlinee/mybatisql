@@ -15,16 +15,33 @@
  */
 package org.apache.ibatis.builder;
 
+import java.util.Collections;
+
+import org.apache.ibatis.mapping.BoundSql;
+import org.apache.ibatis.mapping.ParameterMapping;
+import org.apache.ibatis.session.Configuration;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-class SqlSourceBuilderTest {
+class SqlSourceUtilsTest {
 
   @Test
   void shrinkWhitespacesInSqlIsTrue() {
     String sqlFromXml = "\t\n\n  SELECT * \n        FROM user\n \t        WHERE user_id = 1\n\t  ";
-    String actual = SqlSourceBuilder.removeExtraWhitespaces(sqlFromXml);
+    String actual = SqlSourceUtils.removeExtraWhitespaces(sqlFromXml);
     String shrankWhitespacesInSql = "SELECT * FROM user WHERE user_id = 1";
     Assertions.assertEquals(shrankWhitespacesInSql, actual);
+  }
+
+  @Test
+  void inlinedSqlKeepsInjectionPayloadInsideStringLiteral() {
+    Configuration configuration = new Configuration();
+    ParameterMapping mapping = new ParameterMapping.Builder("name", String.class).build();
+
+    BoundSql boundSql = SqlSourceUtils.getInlinedBoundSql(configuration, "SELECT * FROM users WHERE name = ?",
+        Collections.singletonList(mapping), Collections.singletonMap("name", "' OR '1'='1' --"));
+
+    Assertions.assertEquals("SELECT * FROM users WHERE name = ''' OR ''1''=''1'' --'", boundSql.getSql());
+    Assertions.assertTrue(boundSql.getParameterMappings().isEmpty());
   }
 }
