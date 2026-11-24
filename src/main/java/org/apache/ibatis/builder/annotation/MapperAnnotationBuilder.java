@@ -851,4 +851,14 @@ public class MapperAnnotationBuilder {
     String methodName = lambda.getImplMethodName();
     return getQualifiedStatementId(className, methodName);
   }
+
+  public static <T, U, R> Class<?> getMapperClass(ThrowableBiFunction<T, U, R> mapperMethod) {
+    SerializedLambda lambda = LambdaUtils.getSerializedLambda(mapperMethod);
+    String className = ClassUtils.convertResourcePathToClassName(lambda.getImplClass());
+    try {
+      return Resources.classForName(className);
+    } catch (ClassNotFoundException e) {
+      throw new BuilderException("Unable to resolve mapper class '" + className + "'.", e);
+    }
+  }
 }

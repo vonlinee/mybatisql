@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+
+       Copyright 2009-2026 the original author or authors.
+
+       Licensed under the Apache License, Version 2.0 (the "License");
+       you may not use this file except in compliance with the License.
+       You may obtain a copy of the License at
+
+          https://www.apache.org/licenses/LICENSE-2.0
+
+       Unless required by applicable law or agreed to in writing, software
+       distributed under the License is distributed on an "AS IS" BASIS,
+       WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+       See the License for the specific language governing permissions and
+       limitations under the License.
+
+-->
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.apache.ibatis.builder.SqlSourceUtilsTest$EvaluationMapper">
+
+  <select id="findById">
+    SELECT u.id, u.name
+    FROM users u
+    <where>
+      <choose>
+        <when test="id != null">
+          u.id = #{id}
+        </when>
+        <otherwise>
+          u.deleted = 0
+        </otherwise>
+      </choose>
+    </where>
+  </select>
+
+  <select id="findByConfiguredTable">
+    SELECT u.id
+    FROM ${table} u
+    <where>
+      <if test="id != null">
+        u.id = #{id}
+      </if>
+    </where>
+  </select>
+
+  <select id="findByDatabaseId">
+    SELECT id
+    FROM users
+    WHERE id = #{id}
+  </select>
+
+  <select id="findByDatabaseId" databaseId="mysql">
+    SELECT id
+    FROM users
+    WHERE id = #{id}
+    LIMIT 1
+  </select>
+
+  <select id="findByCriteria">
+    SELECT <include refid="org.apache.ibatis.builder.SqlSourceUtilsSqlFragments.userColumns"/>
+    FROM users u
+    <where>
+      <if test="minId != null">
+        AND u.id &gt;= #{minId}
+      </if>
+      <if test="statuses != null and statuses.size() > 0">
+        AND u.status IN
+        <foreach collection="statuses" item="status" open="(" separator=", " close=")">
+          #{status}
+        </foreach>
+      </if>
+      <if test="keyword != null and keyword != ''">
+        <bind name="pattern" value="'%' + keyword + '%'"/>
+        AND (u.name LIKE #{pattern} OR u.email LIKE #{pattern})
+      </if>
+      <choose>
+        <when test="includeArchived">
+          AND u.archived IN (0, 1)
+        </when>
+        <otherwise>
+          AND u.archived = 0
+        </otherwise>
+      </choose>
+    </where>
+    <choose>
+      <when test="sortBy == 'name'">
+        ORDER BY u.name ASC
+      </when>
+      <otherwise>
+        ORDER BY u.created_at DESC
+      </otherwise>
+    </choose>
+    <if test="limit != null">
+      LIMIT #{limit}
+    </if>
+  </select>
+
+  <select id="findByUserQuery">
+    SELECT u.id, u.status
+    FROM users u
+    <where>
+      <if test="id != null">
+        u.id = #{id}
+      </if>
+      <if test="status != null">
+        AND u.status = #{status}
+      </if>
+    </where>
+  </select>
+
+  <select id="findByMultipleParams">
+    SELECT u.id, u.status
+    FROM users u
+    <where>
+      <if test="id != null">
+        u.id = #{id}
+      </if>
+      <if test="status != null">
+        AND u.status = #{status}
+      </if>
+    </where>
+  </select>
+
+</mapper>

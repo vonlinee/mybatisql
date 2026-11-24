@@ -15,23 +15,36 @@
  */
 package org.apache.ibatis.builder;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Objects;
 
+import org.apache.ibatis.builder.annotation.MapperAnnotationBuilder;
+import org.apache.ibatis.builder.xml.XMLMapperBuilder;
+import org.apache.ibatis.builder.xml.XMLMapperEntityResolver;
+import org.apache.ibatis.extension.ParamType;
 import org.apache.ibatis.extension.SqlUtils;
 import org.apache.ibatis.internal.util.CollectionUtils;
 import org.apache.ibatis.internal.util.StringUtils;
+import org.apache.ibatis.internal.util.function.ThrowableBiFunction;
 import org.apache.ibatis.mapping.BoundSql;
+import org.apache.ibatis.mapping.MappedStatement;
 import org.apache.ibatis.mapping.ParameterMapping;
 import org.apache.ibatis.mapping.SqlSource;
+import org.apache.ibatis.parsing.XNode;
+import org.apache.ibatis.parsing.XPathParser;
 import org.apache.ibatis.reflection.MetaObject;
 import org.apache.ibatis.reflection.ParamNameResolver;
 import org.apache.ibatis.scripting.DynamicContext;
 import org.apache.ibatis.scripting.DynamicSqlSource;
 import org.apache.ibatis.scripting.SqlNode;
 import org.apache.ibatis.scripting.defaults.RawSqlSource;
+import org.apache.ibatis.scripting.xmltags.XMLScriptBuilder;
 import org.apache.ibatis.session.Configuration;
 import org.apache.ibatis.type.SimpleTypeRegistry;
 import org.jetbrains.annotations.NotNull;
@@ -254,5 +267,105 @@ public final class SqlSourceUtils {
     }
     String inlinedSql = SqlUtils.inlineParams(sql, argValues, configuration.getSqlValueFormatter());
     return new BoundSql(configuration, inlinedSql, Collections.emptyList(), parameterObject);
+  }
+
+  public static SqlSource parseScriptSqlSource(Configuration configuration, String xml) {
+    Objects.requireNonNull(configuration, "configuration is null");
+    xml = Objects.requireNonNull(xml, "xml is null").trim();
+    if (!xml.startsWith("<script>")) {
+      xml = "<script>" + xml;
+    }
+    if (!xml.endsWith("</script>")) {
+      xml = xml + "</script>";
+    }
+    XNode root = new XPathParser(xml, false, configuration.getVariables(), new XMLMapperEntityResolver())
+        .evalNode("/script");
+    if (root == null) {
+      throw new BuilderException("The script content must have a <script> root element.");
+    }
+    for (XNode child : root.getChildElements()) {
+      String childName = child.getName();
+      if ("select".equals(childName) || "insert".equals(childName) || "update".equals(childName)
+          || "delete".equals(childName)) {
+        throw new BuilderException("The script content must have a <script> root element.");
+      }
+    }
+    XMLScriptBuilder builder = new XMLScriptBuilder();
+    SqlNode sqlNode = builder.parseSqlNode(configuration, root);
+    return SqlSourceUtils.buildSqlSource(configuration, sqlNode);
+  }
+
+  /**
+   * Evaluates a mapped SQL statement with the supplied parameter object.
+   * <p>
+   * This method is intended for debugging and should not be used in production code. The mapper class is inferred from
+   * the method reference so that XML statements can use the mapper method's parameter names.
+   *
+   * @param file
+   *          the XML mapper file
+   * @param mapperMethod
+   *          a method reference to the mapper method
+   * @param parameterObject
+   *          the parameter object used to render the SQL
+   *
+   * @return the rendered SQL
+   */
+  public static <T, U, R> String evaluationSql(File file, ThrowableBiFunction<T, U, R> mapperMethod,
+      Object parameterObject) {
+    return evaluationSql(new Configuration(), file, mapperMethod, parameterObject);
+  }
+
+  /**
+   * Evaluates a mapped SQL statement with the supplied parameter object and configuration.
+   * <p>
+   * This method is intended for debugging and should not be used in production code. The supplied configuration is used
+   * when parsing the mapper file, including its variables, database id, type aliases, and type handlers. Parameters are
+   * always rendered as inlined SQL literals.
+   *
+   * @param configuration
+   *          the MyBatis configuration used to parse and evaluate the mapper file
+   * @param file
+   *          the XML mapper file
+   * @param mapperMethod
+   *          a method reference to the mapper method
+   * @param parameterObject
+   *          the parameter object used to render the SQL
+   *
+   * @return the rendered SQL
+   */
+  public static <T, U, R> String evaluationSql(Configuration configuration, File file,
+      ThrowableBiFunction<T, U, R> mapperMethod, Object parameterObject) {
+    Objects.requireNonNull(configuration, "configuration is null");
+    Objects.requireNonNull(file, "file is null");
+    Class<?> mapperClass = MapperAnnotationBuilder.getMapperClass(mapperMethod);
+    String statementId = MapperAnnotationBuilder.getQualifiedStatementId(mapperMethod);
+    try (FileInputStream is = new FileInputStream(file)) {
+      XMLMapperBuilder builder = new XMLMapperBuilder(is, configuration, file.getAbsolutePath(),
+          configuration.getSqlFragments(), mapperClass);
+      builder.parse();
+      return evaluationSql(configuration, statementId, parameterObject);
+    } catch (IOException e) {
+      throw new RuntimeException(e);
+    }
+  }
+
+  /**
+   * Evaluates a mapped SQL statement that has already been loaded into the configuration.
+   *
+   * @param configuration
+   *          the MyBatis configuration containing the mapped statement and its SQL fragments
+   * @param statementId
+   *          the fully qualified mapped statement id
+   * @param parameterObject
+   *          the parameter object used to render the SQL
+   *
+   * @return the rendered SQL
+   */
+  public static String evaluationSql(Configuration configuration, String statementId, Object parameterObject) {
+    Objects.requireNonNull(configuration, "configuration is null");
+    Objects.requireNonNull(statementId, "statementId is null");
+    MappedStatement mappedStatement = configuration.getMappedStatement(statementId);
+    BoundSql boundSql = mappedStatement.getBoundSql(parameterObject, ParamType.INLINED);
+    return boundSql.getSql();
   }
 }
