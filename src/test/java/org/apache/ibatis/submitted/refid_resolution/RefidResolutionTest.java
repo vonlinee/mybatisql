@@ -96,4 +96,14 @@ class RefidResolutionTest {
     then(caughtException()).isInstanceOf(IncompleteElementException.class)
         .hasCauseInstanceOf(IllegalArgumentException.class).hasMessageContaining(exceptionMessage);
   }
+
+  @Test
+  void shouldNotResolveIncludeRefidFromRuntimeParameter() throws Exception {
+    Configuration configuration = new Configuration();
+    configuration.addXmlMapperResource("org/apache/ibatis/submitted/refid_resolution/RuntimeParameterMapper.xml");
+
+    PersistenceException exception = Assertions.assertThrows(PersistenceException.class,
+        configuration::getMappedStatementNames);
+    Assertions.assertTrue(exception.getMessage().contains("${runtimeRef}"));
+  }
 }

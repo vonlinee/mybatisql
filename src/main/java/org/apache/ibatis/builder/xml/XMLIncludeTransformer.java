@@ -51,7 +51,18 @@ public class XMLIncludeTransformer {
   private void applyIncludes(Node source, final Properties variablesContext, Map<String, XNode> sqlFragments,
       boolean included) {
     if ("include".equals(source.getNodeName())) {
-      Node toInclude = findSqlFragment(getStringAttribute(source, "refid"), variablesContext, sqlFragments);
+      String refid = getOptionalStringAttribute(source, "ref");
+      String legacyRefid = getOptionalStringAttribute(source, "refid");
+      if (refid != null && legacyRefid != null) {
+        throw new BuilderException("The 'ref' and 'refid' attributes cannot be used together");
+      }
+      if (refid == null) {
+        refid = legacyRefid;
+      }
+      if (refid == null) {
+        throw new BuilderException("Include element requires either a 'ref' or 'refid' attribute");
+      }
+      Node toInclude = findSqlFragment(refid, variablesContext, sqlFragments);
       Properties toIncludeContext = getVariablesContext(source, variablesContext);
       applyIncludes(toInclude, toIncludeContext, sqlFragments, true);
       if (toInclude.getOwnerDocument() != source.getOwnerDocument()) {
@@ -94,6 +105,11 @@ public class XMLIncludeTransformer {
 
   private String getStringAttribute(Node node, String name) {
     return node.getAttributes().getNamedItem(name).getNodeValue();
+  }
+
+  private String getOptionalStringAttribute(Node node, String name) {
+    Node attribute = node.getAttributes().getNamedItem(name);
+    return attribute == null ? null : attribute.getNodeValue();
   }
 
   /**

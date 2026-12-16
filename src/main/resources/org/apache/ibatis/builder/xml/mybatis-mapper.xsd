@@ -534,7 +534,8 @@
       <xs:sequence>
         <xs:element minOccurs="0" maxOccurs="unbounded" ref="property"/>
       </xs:sequence>
-      <xs:attribute name="refid" use="required"/>
+      <xs:attribute name="ref"/>
+      <xs:attribute name="refid"/>
     </xs:complexType>
   </xs:element>
   <xs:element name="bind">

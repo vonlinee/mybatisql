@@ -16,8 +16,14 @@
 package org.apache.ibatis.submitted.includes;
 
 import java.io.Reader;
+import java.io.StringReader;
+import java.util.Map;
+
+import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.apache.ibatis.BaseDataTest;
+import org.apache.ibatis.builder.BuilderException;
+import org.apache.ibatis.builder.xml.XMLIncludeTransformer;
 import org.apache.ibatis.io.Resources;
 import org.apache.ibatis.session.SqlSession;
 import org.apache.ibatis.session.SqlSessionFactory;
@@ -25,6 +31,8 @@ import org.apache.ibatis.session.SqlSessionFactoryBuilder;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.w3c.dom.Document;
+import org.xml.sax.InputSource;
 
 class IncludeTest {
 
@@ -61,5 +69,23 @@ class IncludeTest {
     try (SqlSession sqlSession = sqlSessionFactory.openSession()) {
       Assertions.assertNotNull(sqlSession.selectList("org.apache.ibatis.submitted.includes.mapper.selectIds"));
     }
+  }
+
+  @Test
+  void refAndRefidCannotBeUsedTogether() throws Exception {
+    var document = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+        .parse(new InputSource(new StringReader("<include ref='fragment' refid='fragment'/>")));
+    BuilderException exception = Assertions.assertThrows(BuilderException.class,
+        () -> new XMLIncludeTransformer().applyIncludes(document.getDocumentElement(), null, Map.of()));
+    Assertions.assertEquals("The 'ref' and 'refid' attributes cannot be used together", exception.getMessage());
+  }
+
+  @Test
+  void includeRequiresRefOrRefid() throws Exception {
+    Document document = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+        .parse(new InputSource(new StringReader("<include/>")));
+    BuilderException exception = Assertions.assertThrows(BuilderException.class,
+        () -> new XMLIncludeTransformer().applyIncludes(document.getDocumentElement(), null, Map.of()));
+    Assertions.assertEquals("Include element requires either a 'ref' or 'refid' attribute", exception.getMessage());
   }
 }
