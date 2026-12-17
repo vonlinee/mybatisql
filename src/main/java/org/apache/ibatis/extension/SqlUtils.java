@@ -93,7 +93,7 @@ public final class SqlUtils {
       }
     }
     sqlBuilder.append(" FROM ").append(tableInfo.getTableName()).append(" WHERE ")
-        .append(SqlUtils.getIdConditionSql(pkCols));
+        .append(SqlUtils.getScalarIdConditionSql(pkCols));
     return sqlBuilder.toString();
   }
 
@@ -154,12 +154,21 @@ public final class SqlUtils {
    *           if the idCols array is null or empty
    */
   public static String getIdConditionSql(ColumnInfo[] idCols) {
+    return getIdConditionSql(idCols, true);
+  }
+
+  private static String getScalarIdConditionSql(ColumnInfo[] idCols) {
+    return getIdConditionSql(idCols, false);
+  }
+
+  private static String getIdConditionSql(ColumnInfo[] idCols, boolean useFieldNameForSingleKey) {
     if (idCols == null || idCols.length == 0) {
       throw new IllegalArgumentException("columns for id is null or empty");
     }
     String idCondition;
     if (idCols.length == 1) {
-      idCondition = String.format("%s = #{id}", idCols[0].getColumnName());
+      String parameterExpression = useFieldNameForSingleKey ? asParameterExpression(idCols[0]) : "#{id}";
+      idCondition = idCols[0].getColumnName() + " = " + parameterExpression;
     } else {
       StringBuilder idConditionBuilder = new StringBuilder();
       for (int i = 0; i < idCols.length; i++) {
@@ -321,7 +330,7 @@ public final class SqlUtils {
    *           if the table has no primary keys defined
    */
   public static String getDeleteByIdScriptSql(TableInfo tableInfo) {
-    String whereClause = "WHERE " + SqlUtils.getIdConditionSql(tableInfo.getPrimaryKeyColumns());
+    String whereClause = "WHERE " + SqlUtils.getScalarIdConditionSql(tableInfo.getPrimaryKeyColumns());
     return String.format("<script>DELETE FROM %s %s</script>", tableInfo.getTableName(), whereClause);
   }
 
@@ -420,7 +429,7 @@ public final class SqlUtils {
    */
   public static String getExistsByIdScriptSql(TableInfo tableInfo) {
     return "SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END FROM " + tableInfo.getTableName() + " WHERE "
-        + getIdConditionSql(tableInfo.getPrimaryKeyColumns());
+        + getScalarIdConditionSql(tableInfo.getPrimaryKeyColumns());
   }
 
   /**

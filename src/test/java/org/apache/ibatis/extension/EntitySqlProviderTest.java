@@ -273,4 +273,28 @@ class EntitySqlProviderTest extends BaseDataTest {
       }
     }
   }
+
+  @Test
+  void shouldUseEntityPrimaryKeyFieldForCrudOperations() throws SQLException, IOException {
+    SqlSessionFactory sqlSessionFactory = buildSqlSessionFactory("entity_sql_provider_non_id_primary_key");
+    runScriptSql(sqlSessionFactory, "create table users_with_user_id (user_id int primary key, name varchar(20));");
+    Configuration configuration = sqlSessionFactory.getConfiguration();
+    configuration.addSqlProviderFactory(new EntitySqlProviderFactory());
+    configuration.addMapper(NonIdPrimaryKeyUserMapper.class);
+
+    try (SqlSession session = sqlSessionFactory.openSession(true)) {
+      NonIdPrimaryKeyUserMapper mapper = session.getMapper(NonIdPrimaryKeyUserMapper.class);
+      NonIdPrimaryKeyUser user = new NonIdPrimaryKeyUser(1, "Alice");
+
+      assertEquals(1, mapper.insert(user));
+      assertEquals("Alice", mapper.selectById(1).getName());
+
+      user.setName("Updated Alice");
+      assertEquals(1, mapper.updateById(user));
+      assertEquals("Updated Alice", mapper.selectById(1).getName());
+      assertTrue(mapper.existsById(1));
+      assertEquals(1, mapper.deleteById(1));
+      assertFalse(mapper.existsById(1));
+    }
+  }
 }

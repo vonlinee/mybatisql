@@ -17,6 +17,8 @@ package org.apache.ibatis.extension;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import org.apache.ibatis.extension.metadata.ColumnInfo;
+import org.apache.ibatis.extension.metadata.ColumnMetadata;
 import org.junit.jupiter.api.Test;
 
 class SqlUtilsTest {
@@ -164,5 +166,16 @@ class SqlUtilsTest {
     assertEquals("''' OR 1=1 --'", formatter.format("' OR 1=1 --"));
     assertEquals("''' UNION SELECT NULL --'", formatter.format("' UNION SELECT NULL --"));
     assertEquals("'admin''--'", formatter.format("admin'--"));
+  }
+
+  @Test
+  void testIdConditionUsesSinglePrimaryKeyFieldName() {
+    ColumnMetadata metadata = new ColumnMetadata();
+    metadata.setColumnName("user_id");
+    metadata.setPrimaryKey(true);
+    ColumnInfo column = new ColumnInfo(metadata);
+    column.setFieldName("userId");
+
+    assertEquals("user_id = #{userId}", SqlUtils.getIdConditionSql(new ColumnInfo[] { column }));
   }
 }
