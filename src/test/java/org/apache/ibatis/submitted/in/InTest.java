@@ -20,7 +20,9 @@ import static org.apache.ibatis.builder.annotation.MapperAnnotationBuilder.getQu
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 
 import org.apache.ibatis.BaseDataTest;
 import org.apache.ibatis.mapping.BoundSql;
@@ -144,6 +146,29 @@ class InTest {
     } finally {
       configuration.setUseEqualsWhenInTagHasSingleItem(false);
     }
+  }
+
+  @Test
+  void shouldSkipNullableInTagWhenCollectionIsNull() {
+    MappedStatement statement = sqlSessionFactory.getConfiguration()
+        .getMappedStatement(getQualifiedStatementId(Mapper::countByNullableInTag));
+    BoundSql boundSql = statement.getBoundSql(Collections.singletonMap("ids", null));
+
+    Assertions.assertEquals("select count(*) from users WHERE id", boundSql.getSql());
+  }
+
+  @Test
+  void shouldSupportSingleUseIterableInTag() {
+    MappedStatement statement = sqlSessionFactory.getConfiguration()
+        .getMappedStatement(getQualifiedStatementId(Mapper::countByUserListWithInTagShorthand));
+    Iterator<Integer> iterator = Arrays.asList(2, 3).iterator();
+    Iterable<Integer> ids = () -> iterator;
+    Map<String, Object> params = Collections.singletonMap("ids", ids);
+
+    BoundSql boundSql = statement.getBoundSql(params);
+
+    Assertions.assertTrue(boundSql.getSql().matches("(?s).*\\bWHERE id\\s+IN\\s*\\(\\s*\\?\\s*,\\s*\\?\\s*\\).*"));
+    Assertions.assertEquals(2, boundSql.getParameterMappings().size());
   }
 
 }

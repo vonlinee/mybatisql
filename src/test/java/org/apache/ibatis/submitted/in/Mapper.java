@@ -26,4 +26,6 @@ public interface Mapper {
   int countByUserListWithInTagShorthand(@Param("ids") List<Integer> userIds);
 
   int countByUserListWithColumnInTag(@Param("ids") List<Integer> userIds);
+
+  int countByNullableInTag(@Param("ids") List<Integer> userIds);
 }

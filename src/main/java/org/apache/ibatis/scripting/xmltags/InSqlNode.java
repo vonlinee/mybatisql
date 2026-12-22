@@ -26,6 +26,11 @@ import org.jetbrains.annotations.NotNull;
  */
 public class InSqlNode extends ForEachSqlNode {
 
+  /**
+   * The column expression to prepend to the {@code IN} condition.
+   * <p>
+   * For example, {@code <in column="u.id" collection="ids" />} generates a condition like {@code u.id IN (?, ?, ...)}.
+   */
   private final String column;
 
   public InSqlNode(SqlNode contents, String collectionExpression, Boolean nullable, String index, String item,
@@ -37,6 +42,9 @@ public class InSqlNode extends ForEachSqlNode {
   @Override
   public boolean apply(@NotNull SqlBuildContext context) {
     Iterable<?> iterable = super.getIterable(context);
+    if (iterable == null) {
+      return true;
+    }
     Iterator<?> iterator = iterable.iterator();
     if (!iterator.hasNext()) {
       return true;
@@ -50,7 +58,14 @@ public class InSqlNode extends ForEachSqlNode {
       return true;
     }
     applyColumn(context);
-    return super.applyIterableItems(context, iterable);
+    applyOpen(context);
+    boolean first = applyElement(context, 0, firstItem, true);
+    int index = 1;
+    while (iterator.hasNext()) {
+      first = applyElement(context, index++, iterator.next(), first);
+    }
+    applyClose(context);
+    return true;
   }
 
   private void applyColumn(SqlBuildContext context) {

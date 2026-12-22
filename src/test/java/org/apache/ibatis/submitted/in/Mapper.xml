@@ -42,4 +42,11 @@
             <in column="u.id" collection="ids" />
         </where>
     </select>
+
+  <select id="countByNullableInTag" resultType="_int">
+    select count(*) from users
+    <where>
+      id <in collection="ids" nullable="true" />
+    </where>
+  </select>
 </mapper>
